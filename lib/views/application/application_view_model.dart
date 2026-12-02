@@ -1,0 +1,3 @@
+class ApplicationViewModel {
+  ApplicationViewModel();
+}

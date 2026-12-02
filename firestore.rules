@@ -1,0 +1,386 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner() {
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
+    function isModeratorOrAdmin() {
+      return signedIn() && (
+        request.auth.token.get('moderator', false) == true || isOwner()
+      );
+    }
+    function currentCommunityRulesAccepted(uid) {
+      let consentPath = /databases/$(database)/documents/users/$(uid)/consents/community_rules_2026-12-01;
+      return exists(consentPath)
+        && get(consentPath).data.get('version', '') == '2026-12-01';
+    }
+    function currentTermsAccepted(uid) {
+      let consentPath = /databases/$(database)/documents/users/$(uid)/consents/terms_2026-12-01;
+      return exists(consentPath)
+        && get(consentPath).data.get('version', '') == '2026-12-01';
+    }
+    function accountNotSuspended(uid) {
+      let moderationPath = /databases/$(database)/documents/userModeration/$(uid);
+      return !exists(moderationPath)
+        || get(moderationPath).data.get('status', 'active') != 'suspended';
+    }
+    function canCreateCommunityContent() {
+      return signedIn()
+        && accountNotSuspended(request.auth.uid)
+        && currentCommunityRulesAccepted(request.auth.uid)
+        && currentTermsAccepted(request.auth.uid);
+    }
+    function isBlocked(blockerUid, blockedUid) {
+      return exists(
+        /databases/$(database)/documents/users/$(blockerUid)/blocks/$(blockedUid)
+      );
+    }
+    function canAccessDirectChat(participants) {
+      return signedIn()
+        && request.auth.uid in participants
+        && participants.size() == 2
+        && accountNotSuspended(request.auth.uid)
+        && !isBlocked(participants[0], participants[1])
+        && !isBlocked(participants[1], participants[0]);
+    }
+    function validPublicUserProfile() {
+      return request.resource.data.keys().hasAll(['displayName', 'createdAt'])
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'createdAt', 'photoUrl'
+        ])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 120
+        && request.resource.data.createdAt is timestamp
+        && (!request.resource.data.keys().hasAny(['photoUrl'])
+          || request.resource.data.photoUrl is string);
+    }
+
+    match /users/{uid} {
+      // This collection is a public directory; private account data belongs in Auth.
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && accountNotSuspended(request.auth.uid)
+        && validPublicUserProfile()
+        && request.resource.data.createdAt == request.time;
+      allow update: if (signedIn()
+        && request.auth.uid == uid
+        && accountNotSuspended(request.auth.uid)
+        && validPublicUserProfile()
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'photoUrl']))
+        || isOwner();
+      allow delete: if isOwner();
+
+      match /consents/{consentId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && accountNotSuspended(request.auth.uid)
+          && consentId in [
+            'community_rules_2026-12-01',
+            'terms_2026-12-01'
+          ]
+          && request.resource.data.keys().hasAll(['version', 'acceptedAt'])
+          && request.resource.data.keys().hasOnly(['version', 'acceptedAt'])
+          && (
+            (consentId == 'community_rules_2026-12-01'
+              && request.resource.data.version == '2026-12-01')
+            || (consentId == 'terms_2026-12-01'
+              && request.resource.data.version == '2026-12-01')
+          )
+          && request.resource.data.acceptedAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /blocks/{blockedUid} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && accountNotSuspended(request.auth.uid)
+          && blockedUid != uid
+          && request.resource.data.keys().hasAll(['blockedUid', 'blockedAt'])
+          && request.resource.data.keys().hasOnly(['blockedUid', 'blockedAt'])
+          && request.resource.data.blockedUid == blockedUid
+          && request.resource.data.blockedAt == request.time;
+        allow delete: if signedIn()
+          && request.auth.uid == uid
+          && accountNotSuspended(request.auth.uid);
+        allow update: if false;
+      }
+    }
+    match /userModeration/{uid} {
+      allow read: if signedIn()
+        && (request.auth.uid == uid || isModeratorOrAdmin());
+      allow create, update: if isModeratorOrAdmin()
+        && request.resource.data.keys().hasAll([
+          'status', 'reason', 'moderatedBy', 'moderatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'status', 'reason', 'moderatedBy', 'moderatedAt'
+        ])
+        && request.resource.data.status in ['active', 'suspended']
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 1000
+        && request.resource.data.moderatedBy == request.auth.uid
+        && request.resource.data.moderatedAt == request.time;
+      allow delete: if false;
+    }
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && accountNotSuspended(request.auth.uid)
+        && request.resource.data.keys().hasAll([
+          'reporterUid', 'targetType', 'targetId', 'reason', 'status', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'reporterUid', 'targetType', 'targetId', 'targetUid', 'parentId',
+          'reason', 'details', 'status', 'createdAt'
+        ])
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.targetType in [
+          'profile', 'post', 'comment', 'marketplace', 'group', 'event', 'job'
+        ]
+        && request.resource.data.targetId is string
+        && request.resource.data.targetId.size() > 0
+        && request.resource.data.targetId.size() <= 128
+        && request.resource.data.reason in [
+          'spam', 'harassment', 'hate_speech', 'violence',
+          'sexual_content', 'scam', 'other'
+        ]
+        && request.resource.data.get('details', '') is string
+        && request.resource.data.get('details', '').size() <= 2000
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && (!request.resource.data.keys().hasAny(['targetUid'])
+          || request.resource.data.targetUid is string)
+        && (!request.resource.data.keys().hasAny(['parentId'])
+          || request.resource.data.parentId is string);
+      allow read: if signedIn()
+        && (resource.data.reporterUid == request.auth.uid || isModeratorOrAdmin());
+      allow update: if isModeratorOrAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'moderationNote', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.status in ['reviewing', 'resolved', 'dismissed']
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.get('moderationNote', '') is string
+        && request.resource.data.get('moderationNote', '').size() <= 1000;
+      allow delete: if false;
+    }
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if canCreateCommunityContent()
+        && request.resource.data.keys().hasAll([
+          'uid', 'authorName', 'text', 'likes', 'comments', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'authorName', 'text', 'likes', 'comments', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 10000
+        && request.resource.data.likes == 0
+        && request.resource.data.comments == 0
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn()
+        && accountNotSuspended(request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['likes'])
+        && resource.data.get('likes', 0) is int
+        && resource.data.get('likes', 0) >= 0
+        && request.resource.data.likes is int
+        && (
+          (
+            request.resource.data.likes == resource.data.get('likes', 0) + 1
+            && !exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+          )
+          || (
+            request.resource.data.likes == resource.data.get('likes', 0) - 1
+            && resource.data.get('likes', 0) > 0
+            && exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+          )
+        );
+      allow delete: if signedIn()
+        && ((resource.data.uid == request.auth.uid
+          && accountNotSuspended(request.auth.uid)) || isModeratorOrAdmin());
+      match /likes/{uid} {
+        function postPath() {
+          return /databases/$(database)/documents/posts/$(postId);
+        }
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow create: if canCreateCommunityContent()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasAll(['uid', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.createdAt == request.time
+          && exists(postPath())
+          && getAfter(postPath()).data.get('likes', 0)
+            == get(postPath()).data.get('likes', 0) + 1;
+        allow delete: if signedIn()
+          && accountNotSuspended(request.auth.uid)
+          && request.auth.uid == uid
+          && exists(postPath())
+          && get(postPath()).data.get('likes', 0) > 0
+          && getAfter(postPath()).data.get('likes', 0)
+            == get(postPath()).data.get('likes', 0) - 1;
+        allow update: if false;
+      }
+      match /comments/{commentId} {
+        allow read: if exists(
+          /databases/$(database)/documents/posts/$(postId)
+        );
+        allow create: if canCreateCommunityContent()
+          && request.resource.data.keys().hasAll(['authorId', 'text', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['authorId', 'text', 'createdAt'])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 4000
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if signedIn()
+          && ((resource.data.authorId == request.auth.uid
+            && accountNotSuspended(request.auth.uid)) || isModeratorOrAdmin());
+      }
+    }
+    match /shorts/{itemId} {
+      allow read: if signedIn();
+      allow create: if canCreateCommunityContent()
+        && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if signedIn()
+        && accountNotSuspended(request.auth.uid)
+        && resource.data.authorId == request.auth.uid;
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if canCreateCommunityContent()
+          && request.resource.data.authorId == request.auth.uid;
+      }
+    }
+    match /marketplace/{itemId} {
+      allow read: if true;
+      allow create: if canCreateCommunityContent()
+        && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if signedIn()
+        && ((resource.data.authorId == request.auth.uid
+          && accountNotSuspended(request.auth.uid)) || isOwner());
+    }
+    match /groups/{groupId} {
+      allow read: if signedIn();
+      allow create: if canCreateCommunityContent()
+        && request.resource.data.authorId == request.auth.uid;
+      allow update: if signedIn() && accountNotSuspended(request.auth.uid)
+        && (resource.data.authorId == request.auth.uid ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']) &&
+         request.resource.data.members.hasAll(resource.data.members) &&
+         request.resource.data.members.size() == resource.data.members.size() + 1 &&
+         request.auth.uid in request.resource.data.members));
+      allow delete: if signedIn()
+        && ((resource.data.authorId == request.auth.uid
+          && accountNotSuspended(request.auth.uid)) || isOwner());
+    }
+    match /events/{eventId} {
+      allow read: if signedIn();
+      allow create: if canCreateCommunityContent()
+        && request.resource.data.authorId == request.auth.uid;
+      allow update: if signedIn() && accountNotSuspended(request.auth.uid)
+        && (resource.data.authorId == request.auth.uid ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attendees']) &&
+         request.resource.data.attendees.hasAll(resource.data.attendees) &&
+         request.resource.data.attendees.size() == resource.data.attendees.size() + 1 &&
+         request.auth.uid in request.resource.data.attendees));
+      allow delete: if signedIn()
+        && ((resource.data.authorId == request.auth.uid
+          && accountNotSuspended(request.auth.uid)) || isOwner());
+    }
+    match /jobs/{jobId} {
+      allow read: if signedIn();
+      allow create: if canCreateCommunityContent()
+        && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if signedIn()
+        && ((resource.data.authorId == request.auth.uid
+          && accountNotSuspended(request.auth.uid)) || isOwner());
+      match /applications/{uid} {
+        allow create: if canCreateCommunityContent()
+          && request.auth.uid == uid && request.resource.data.uid == uid;
+        allow read: if signedIn() && (request.auth.uid == uid || isOwner() || get(/databases/$(database)/documents/jobs/$(jobId)).data.authorId == request.auth.uid);
+      }
+    }
+    match /liveRooms/{roomId} {
+      allow read: if signedIn();
+      allow create: if canCreateCommunityContent()
+        && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if signedIn()
+        && ((resource.data.authorId == request.auth.uid
+          && accountNotSuspended(request.auth.uid)) || isOwner());
+    }
+    match /chats/{chatId} {
+      allow read: if canAccessDirectChat(resource.data.participants);
+      allow create: if canCreateCommunityContent()
+        && request.resource.data.keys().hasAll(['participants', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['participants', 'updatedAt'])
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants[0] is string
+        && request.resource.data.participants[1] is string
+        && request.resource.data.participants[0] < request.resource.data.participants[1]
+        && request.resource.data.participants[0] != request.resource.data.participants[1]
+        && request.auth.uid in request.resource.data.participants
+        && !isBlocked(request.resource.data.participants[0], request.resource.data.participants[1])
+        && !isBlocked(request.resource.data.participants[1], request.resource.data.participants[0])
+        && chatId == request.resource.data.participants[0] + '_'
+          + request.resource.data.participants[1]
+        && request.resource.data.updatedAt == request.time;
+      allow update: if canCreateCommunityContent()
+        && canAccessDirectChat(resource.data.participants)
+        && resource.data.get('status', 'active') == 'active'
+        && request.resource.data.participants == resource.data.participants
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['lastMessage', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.get('lastMessage', '') is string
+        && request.resource.data.get('lastMessage', '').size() <= 4000;
+      match /messages/{messageId} {
+        function inChat() {
+          return canAccessDirectChat(
+            get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+          );
+        }
+        allow read: if inChat();
+        allow create: if canCreateCommunityContent()
+          && inChat()
+          && get(
+            /databases/$(database)/documents/chats/$(chatId)
+          ).data.get('status', 'active') == 'active'
+          && request.resource.data.keys().hasAll(['authorId', 'text', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['authorId', 'text', 'createdAt'])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 4000
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+    match /wallets/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isOwner());
+      // Only trusted server code may change balances.
+      allow write: if false;
+    }
+    match /withdrawalRequests/{requestId} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && accountNotSuspended(request.auth.uid)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0;
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isOwner());
+      allow update, delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

@@ -1,0 +1,3 @@
+class FlutterBuildViewModel {
+  FlutterBuildViewModel();
+}

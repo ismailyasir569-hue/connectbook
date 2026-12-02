@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="How to request deletion of a ConnectBook account.">
+    <title>Account Deletion · ConnectBook</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html">ConnectBook</a>
+      <nav aria-label="Policy pages">
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a aria-current="page" href="delete-account.html">Delete account</a>
+      </nav>
+    </header>
+    <main>
+      <p class="eyebrow">Last updated: December 2, 2026</p>
+      <h1>Request account deletion</h1>
+      <p class="lead">
+        You can request deletion of your ConnectBook account without reinstalling
+        the app by emailing our support address.
+      </p>
+
+      <section>
+        <h2>Submit a request</h2>
+        <ol>
+          <li>
+            Email
+            <a href="mailto:supportconnectbook@gmail.com?subject=ConnectBook%20account%20deletion">
+              supportconnectbook@gmail.com
+            </a>
+            with the subject <strong>ConnectBook account deletion</strong>.
+          </li>
+          <li>
+            Include the email address used for your ConnectBook account so we
+            can identify it. Do not send your password, mobile-money PIN,
+            payment-card details, or other sign-in credentials.
+          </li>
+          <li>
+            We may contact you to verify that you control the account before
+            acting on the request. We will confirm the request and its status
+            by email.
+          </li>
+        </ol>
+        <p>
+          You can also use <strong>Profile &gt; Delete account</strong> in the
+          app where that feature is available. The in-app flow may require you
+          to sign in again to confirm your identity.
+        </p>
+      </section>
+
+      <section>
+        <h2>What deletion does</h2>
+        <p>
+          The current Firebase deletion implementation removes the account
+          sign-in, profile, wallet, reports associated with the account,
+          messages sent by the account, listings, jobs, and job applications.
+          It removes group memberships and event attendance. Posts, comments,
+          Shorts, groups, and events may remain with the account identity
+          removed. Messages from other people may remain in an archived
+          conversation.
+        </p>
+        <p>
+          A minimal withdrawal record containing the amount, currency, network,
+          status, and request date may be retained without the account ID or
+          phone number. The retention period has not been finalized and remains
+          subject to legal review.
+        </p>
+      </section>
+
+      <aside class="notice">
+        <strong>Backend status:</strong> The current in-app deletion flow only
+        covers Firebase. Supabase account deletion and data cleanup have not
+        yet been implemented. The owner has selected a Supabase-only release,
+        so the app must not be released on that basis until Supabase deletion
+        is implemented, tested end-to-end, and this page is checked against
+        that behavior.
+      </aside>
+
+      <section>
+        <h2>Need help?</h2>
+        <p>
+          If you do not receive a response or cannot access the email address
+          on your account, contact
+          <a href="mailto:supportconnectbook@gmail.com">supportconnectbook@gmail.com</a>
+          and explain the issue. We may request additional information to
+          verify account ownership, but we will never ask you to send your
+          password or payment PIN.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <p><a href="index.html">Policy home</a> · ConnectBook</p>
+    </footer>
+  </body>
+</html>

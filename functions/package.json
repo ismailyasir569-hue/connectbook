@@ -1,0 +1,20 @@
+{
+  "name": "connectbook-functions",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "firebase-functions": "^6.1.1"
+  },
+  "overrides": {
+    "@firebase/database-compat": "2.1.6",
+    "@firebase/database": "1.1.5",
+    "uuid": "^11.1.1"
+  }
+}
