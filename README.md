@@ -130,6 +130,7 @@ successful local build does not by itself mean the app is ready to publish.
 
 ## Project files
 
+- `connectbook-policies/` — public Privacy Policy, Terms of Use, and account-deletion pages for GitHub Pages.
 - `lib/main.dart` — app UI and starter Firebase flows.
 - `assets/connectbook_logo.svg` — editable ConnectBook social logo artwork.
 - `android/app/src/main/res/` — adaptive and legacy Android launcher icon.

@@ -33,14 +33,15 @@ verified legal, operational, or Play Console facts:
   every shipped data path and account-deletion flow is migrated and verified.
 - No public website or policy/deletion-request URLs are hosted yet. The
   proposed free option is GitHub Pages. After the owner creates and publishes
-  the public `ismailyasir569/connectbook-policies` repository, the expected
-  page URLs are
-  `https://ismailyasir569.github.io/connectbook-policies/privacy.html`,
-  `https://ismailyasir569.github.io/connectbook-policies/terms.html`, and
-  `https://ismailyasir569.github.io/connectbook-policies/delete-account.html`.
-  Policy site files are prepared locally, but these URLs are not live until
-  the repository is published and GitHub Pages is enabled; do not enter them
-  in Play Console before testing them.
+  the policy files are pushed to the public
+  `ismailyasir569-hue/connectbook` repository and GitHub Pages is enabled, the
+  expected page URLs are
+  `https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/privacy.html`,
+  `https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/terms.html`,
+  and
+  `https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/delete-account.html`.
+  The local site files are prepared; the URLs are not live until pushed,
+  Pages is enabled, and the published pages are tested.
 
 ## Verified locally or read-only
 
@@ -188,9 +189,12 @@ pass, and the final policy pages are live.
      publishable/anon key at build time.
 2. **Free policy site — publish and test**
    - Follow [GitHub Pages setup](https://pages.github.com/) to publish public
-     `privacy.html`, `terms.html`, and `delete-account.html` pages from a
-     `connectbook-policies` repository. Confirm all pages load over HTTPS in a
-     private browser without sign-in or region restrictions.
+     `connectbook-policies/` from the `main` branch of
+     `ismailyasir569-hue/connectbook`. Select the repository root as the Pages
+     source if GitHub offers only `/` and `/docs`; the policy pages remain
+     accessible under the `connectbook-policies/` URL path. Confirm all pages
+     load over HTTPS in a private browser without sign-in or region
+     restrictions.
    - Copy the actual published URLs (not the templates above). Test the
      deletion request route and verify policy text, publisher identity,
      retention, data sharing, and contact details before continuing.
