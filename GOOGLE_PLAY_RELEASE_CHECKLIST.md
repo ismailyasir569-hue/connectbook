@@ -1,9 +1,9 @@
 # ConnectBook Google Play release checklist
 
-Status snapshot: 2026-12-02. This is an engineering checklist, not legal
-advice or a completed Play Console declaration. Do not mark the release ready
-until every required item is verified in the target Play Console and backend
-environments.
+Status snapshot: 2026-12-03. The project and policy site are published, but
+this is an engineering checklist, not legal advice or a completed Play Console
+declaration. Do not mark the release ready until every required item is
+verified in the target Play Console and backend environments.
 
 ## Owner-provided release decisions
 
@@ -31,17 +31,13 @@ verified legal, operational, or Play Console facts:
   release bundle was built without Supabase configuration. Supabase-only is a
   target decision, not the current app behavior; publishing is blocked until
   every shipped data path and account-deletion flow is migrated and verified.
-- No public website or policy/deletion-request URLs are hosted yet. The
-  proposed free option is GitHub Pages. After the owner creates and publishes
-  the policy files are pushed to the public
-  `ismailyasir569-hue/connectbook` repository and GitHub Pages is enabled, the
-  expected page URLs are
+- The public policy site is hosted with GitHub Pages from `main` / repository
+  root. The live page URLs, each verified to return HTTP 200 on 2026-12-03, are
   `https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/privacy.html`,
   `https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/terms.html`,
-  and
-  `https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/delete-account.html`.
-  The local site files are prepared; the URLs are not live until pushed,
-  Pages is enabled, and the published pages are tested.
+  and `https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/delete-account.html`.
+  Hosting is complete; legal content, deletion processing, and use of these
+  URLs in the app and Play Console still need verification.
 
 ## Verified locally or read-only
 
@@ -76,17 +72,17 @@ verified legal, operational, or Play Console facts:
 
 ### Privacy, Data safety, and deletion
 
-- [ ] Create and publish a simple, public, HTTPS GitHub Pages site with
-  `privacy.html`, `terms.html`, and `delete-account.html`. Use the exact free
-  setup instructions at
-  [GitHub Pages](https://pages.github.com/) and
-  [Creating a GitHub Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site).
-  Put the final published URLs in the Play listing, the app, and the Data
-  deletion declaration as applicable. Before publishing, confirm the legal
-  publisher/controller name and a monitored contact address. The proposed
-  `supportconnectbook@gmail.com` has not been verified; `privacy@connectbook.com`
-  was also previously suggested and is likewise unverified. Do not invent
-  live policy links: the URLs above become real only after publishing.
+- [x] Publish a simple, public, HTTPS GitHub Pages site with
+  `privacy.html`, `terms.html`, and `delete-account.html`. Pages is enabled for
+  `main` / repository root; the policy files are served under
+  `connectbook-policies/`. All three published URLs returned HTTP 200 on
+  2026-12-03.
+- [ ] Before release, confirm the legal publisher/controller name and a
+  monitored contact address, review the live policy content, verify the
+  deletion-request route end-to-end, and put the published URLs in the app and
+  Play Console as applicable. The proposed `supportconnectbook@gmail.com` has
+  not been independently verified; `privacy@connectbook.com` was also
+  previously suggested and is likewise unverified.
 - [ ] Prepare an accurate Data safety declaration, including SDK/service
   collection and sharing. Confirm every answer against production behavior
   and Supabase/provider documentation after the Supabase-only migration; do
@@ -187,17 +183,18 @@ pass, and the final policy pages are live.
      project and complete the approved migration/backup/rollback plan. Keep
      service-role keys server-side; provide the app only its project URL and
      publishable/anon key at build time.
-2. **Free policy site — publish and test**
-   - Follow [GitHub Pages setup](https://pages.github.com/) to publish public
-     `connectbook-policies/` from the `main` branch of
-     `ismailyasir569-hue/connectbook`. Select the repository root as the Pages
-     source if GitHub offers only `/` and `/docs`; the policy pages remain
-     accessible under the `connectbook-policies/` URL path. Confirm all pages
-     load over HTTPS in a private browser without sign-in or region
-     restrictions.
-   - Copy the actual published URLs (not the templates above). Test the
-     deletion request route and verify policy text, publisher identity,
-     retention, data sharing, and contact details before continuing.
+2. **Free policy site — verify and use**
+   - Hosting is complete: GitHub Pages uses `main` / repository root because
+     branch publishing does not support selecting `connectbook-policies/`
+     directly. The live pages, verified over HTTPS, are:
+     `https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/privacy.html`,
+     `https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/terms.html`,
+     and
+     `https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/delete-account.html`.
+   - Before entering them in Play Console or shipping them in the app, verify
+     policy text, publisher identity, retention, data sharing, and contact
+     details. Test the deletion-request route end-to-end; a published page
+     does not mean Supabase deletion processing is implemented.
 3. **Play Console — app identity and integrity**
    - Open [Google Play Console](https://play.google.com/console/), select
      ConnectBook, and verify the package name is `com.connectbook.app`.
