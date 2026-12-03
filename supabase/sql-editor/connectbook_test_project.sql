@@ -85,7 +85,7 @@ BEGIN
         WHERE version IN (
           '202611230001', '202611230002', '202611230003',
           '202611230004', '202611230005', '202611230006',
-          '202611300001', '202612010001'
+          '202611300001', '202612010001', '202612030001'
         )
       )
     $history$ INTO matching_history;
@@ -3170,6 +3170,33 @@ grant execute on function public.moderate_verification_application(uuid, text, t
   to authenticated;
 -- ===== END 202612010001_authorization_hardening.sql =====
 
+-- ===== BEGIN 202612030001_account_deletion.sql =====
+create table if not exists public.account_deletion_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid,
+  status text not null default 'pending'
+    check (status in ('pending', 'processing', 'completed', 'failed')),
+  requested_at timestamptz not null default timezone('utc', now()),
+  completed_at timestamptz,
+  error_message text
+);
+
+create index if not exists account_deletion_requests_user_idx
+  on public.account_deletion_requests (user_id, requested_at desc);
+
+alter table public.account_deletion_requests enable row level security;
+
+revoke all on table public.account_deletion_requests from anon, authenticated;
+grant select on table public.account_deletion_requests to authenticated;
+
+drop policy if exists "users view own deletion requests"
+  on public.account_deletion_requests;
+create policy "users view own deletion requests"
+  on public.account_deletion_requests
+  for select
+  to authenticated
+  using (user_id = auth.uid());
+-- ===== END 202612030001_account_deletion.sql =====
 
 COMMIT;
 

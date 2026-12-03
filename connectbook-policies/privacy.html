@@ -127,10 +127,10 @@
           You may update information through available profile controls and may
           request account deletion using the instructions on our
           <a href="delete-account.html">account deletion page</a>. The current
-          in-app deletion flow only covers Firebase; Supabase account deletion
-          and cleanup have not yet been implemented. Do not treat a Supabase
-          account as deleted until a working Supabase deletion flow has been
-          released and verified.
+          in-app deletion flow has a Firebase legacy fallback and Supabase
+          server-side deletion source. Supabase deletion must be deployed and
+          verified before release; do not treat a Supabase account as deleted
+          until that working flow is confirmed.
         </p>
       </section>
 

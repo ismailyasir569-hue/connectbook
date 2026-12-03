@@ -72,12 +72,11 @@
       </section>
 
       <aside class="notice">
-        <strong>Backend status:</strong> The current in-app deletion flow only
-        covers Firebase. Supabase account deletion and data cleanup have not
-        yet been implemented. The owner has selected a Supabase-only release,
-        so the app must not be released on that basis until Supabase deletion
-        is implemented, tested end-to-end, and this page is checked against
-        that behavior.
+        <strong>Backend status:</strong> Supabase account-deletion source and
+        server-side cleanup are present, but the service must be deployed and
+        verified end-to-end before it is enabled for release. Firebase remains
+        the legacy fallback. Do not assume deletion is complete until the
+        Supabase account and its dependent data have been confirmed deleted.
       </aside>
 
       <section>

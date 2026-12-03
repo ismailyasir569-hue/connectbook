@@ -64,7 +64,7 @@ verified legal, operational, or Play Console facts:
   been removed from the app manifest.
 - [x] The wallet no longer shows a fabricated sample balance when the backend
   has no balance value; it displays "Balance unavailable."
-- [x] The SQL Editor bundle contains all eight ordered migrations, has a
+- [x] The SQL Editor bundle contains all nine ordered migrations, has a
   transaction wrapper, and has no standalone `DELETE FROM` or `TRUNCATE`
   statements. It has not been executed against a hosted database.
 
@@ -89,10 +89,10 @@ verified legal, operational, or Play Console facts:
   not infer “no collection” from the absence of Analytics or advertising
   packages.
 - [ ] Complete Play Console's data-deletion questions.
-- [ ] Implement and end-to-end test Supabase account deletion, including
+- [ ] Complete and end-to-end test Supabase account deletion, including
   deletion/anonymization of all applicable user data and any legally required
-  retained records. The current Firebase-only deletion flow does not satisfy
-  this Supabase-only release requirement.
+  retained records. Source now includes a Supabase deletion Edge Function and
+  migration `202612030001`, but they have not been deployed or hosted-tested.
 - [ ] Make the public `delete-account.html` page explain how a user can request
   deletion without reinstalling the app, identify what is deleted or retained,
   and provide a working request route. Verify that route end-to-end before
@@ -239,7 +239,7 @@ pass, and the final policy pages are live.
   Firebase Auth/Firestore dependencies in core app shell, feed, comments,
   wallet/withdrawals, consent, chat, reporting/blocking, moderation, and account
   deletion. Supabase currently covers selected auth/profile/follow/messaging/
-  admin/business paths only; Supabase account deletion is unavailable. Migrate
+  admin/business paths only; Supabase   account deletion source exists but has not been deployed or verified. Migrate
   every shipped data path and define existing-user/data transition before
   removing Firebase runtime dependencies.
 - [ ] Create/select a dedicated non-production Supabase project, review all

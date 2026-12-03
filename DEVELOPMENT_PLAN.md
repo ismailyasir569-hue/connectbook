@@ -48,7 +48,7 @@ Supabase services:
 - Status: Supabase dependencies, compile-time configuration, repository
   boundary, and eight ordered migrations are present; Firebase remains active
   and isolated.
-- Local verification passed: all eight migrations replayed, schema lint
+- Local verification passed: all eight original migrations replayed, schema lint
   passed, the authorization pgTAP suite passed 38/38, and RLS was enabled on
   all 37 public tables.
 - Still required: verify the authorization matrix and storage behavior on a

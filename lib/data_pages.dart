@@ -5,6 +5,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart' as flutter;
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'main.dart' show AuthPage;
 import 'supabase_config.dart';
@@ -12,10 +14,28 @@ import 'supabase_repository.dart';
 
 const _page = Color(0xFF0C1530);
 const _accent = Color(0xFF168BFF);
+const _privacyPolicyUrl =
+    'https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/privacy.html';
+const _termsOfUseUrl =
+    'https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/terms.html';
+const _accountDeletionUrl =
+    'https://ismailyasir569-hue.github.io/connectbook/connectbook-policies/delete-account.html';
 const communityRulesVersion = '2026-12-01';
 const communityRulesConsentId = 'community_rules_2026-12-01';
 const termsOfUseVersion = '2026-12-01';
 const termsConsentId = 'terms_2026-12-01';
+
+Future<void> _openPolicyPage(BuildContext context, String url) async {
+  final opened = await launchUrl(
+    Uri.parse(url),
+    mode: LaunchMode.externalApplication,
+  );
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open the policy page.')),
+    );
+  }
+}
 
 class TermsAndPrivacyPage extends StatelessWidget {
   const TermsAndPrivacyPage({super.key});
@@ -62,10 +82,10 @@ class TermsAndPrivacyPage extends StatelessWidget {
             ),
             SizedBox(height: 12),
             Text(
-              'ConnectBook uses Firebase Authentication and Cloud Firestore '
-              'for active account, profile, post, comment, chat, safety, and '
-              'withdrawal-request flows. These services process account and '
-              'user-generated content data needed to provide the app.',
+              'The current app uses Firebase Authentication and Cloud '
+              'Firestore for core account and data flows. Supabase is '
+              'configured for selected features, but migration is incomplete; '
+              'the app is not yet a Supabase-only release.',
             ),
             SizedBox(height: 12),
             Text(
@@ -93,15 +113,39 @@ class TermsAndPrivacyPage extends StatelessWidget {
             ),
             SizedBox(height: 12),
             Text(
-              'To delete a Firebase account, open Profile > Delete account, '
-              'review the deletion explanation, and confirm your password. '
-              'Because a final public deletion-request web page has not been '
-              'published yet, do not describe that web page as available.',
+              'To request account deletion without app access, use the public '
+              'account deletion page below. Supabase deletion uses a server-side '
+              'function when Supabase is configured; the current Firebase flow '
+              'remains the legacy fallback. Hosted deployment and verification '
+              'are still required before release.',
             ),
             SizedBox(height: 12),
             Text(
               'Terms and Privacy Notice version: 2026-12-01',
               style: TextStyle(color: Color(0xFF9EADD6), fontSize: 12),
+            ),
+            SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                TextButton.icon(
+                  onPressed: () => _openPolicyPage(context, _privacyPolicyUrl),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Full privacy policy'),
+                ),
+                TextButton.icon(
+                  onPressed: () => _openPolicyPage(context, _termsOfUseUrl),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Full terms of use'),
+                ),
+                TextButton.icon(
+                  onPressed: () =>
+                      _openPolicyPage(context, _accountDeletionUrl),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Account deletion request'),
+                ),
+              ],
             ),
           ],
         ),
@@ -1614,6 +1658,88 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   }
 
   Future<void> _deleteAccount() async {
+    if (isSupabaseConfigured) {
+      final supabaseUser = supabaseClient?.auth.currentUser;
+      if (supabaseUser == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content:
+                Text('Sign in with an email/password account to continue.'),
+          ),
+        );
+        return;
+      }
+
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Delete your account?'),
+          content: const SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'This permanently deletes your Supabase sign-in and account data. This action cannot be undone.',
+                ),
+                SizedBox(height: 12),
+                Text(
+                  'Your password is required before deletion is requested.',
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red.shade700,
+              ),
+              child: const Text('Delete permanently'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      if (_password.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enter your password to continue.')),
+        );
+        return;
+      }
+
+      setState(() => _busy = true);
+      try {
+        await SupabaseAccountDeletionRepository(supabaseClient!)
+            .deleteCurrentAccount(_password.text);
+        await supabaseClient!.auth.signOut();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Your account deletion was completed.')),
+        );
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } on AuthException catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Account deletion could not be completed.'),
+          ),
+        );
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      return;
+    }
+
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.email == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1737,7 +1863,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
           if (isSupabaseConfigured) ...[
             const SizedBox(height: 16),
             const Text(
-              'This deletion flow only covers Firebase. Supabase account deletion and data cleanup have not been implemented; do not enable Supabase for a release until deletion parity is available.',
+              'Supabase deletion is used for this account. The server will remove the authenticated Supabase account and dependent account data.',
               style: TextStyle(color: Colors.amber),
             ),
           ],

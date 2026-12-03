@@ -51,12 +51,23 @@ void main() {
   });
 
   testWidgets('Terms and privacy page builds', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 915));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       const MaterialApp(home: TermsAndPrivacyPage()),
     );
+    await tester.pumpAndSettle();
 
     expect(find.text('Terms of Use'), findsOneWidget);
     expect(find.text('Privacy Notice'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Full privacy policy'),
+      200,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Full privacy policy'), findsOneWidget);
+    expect(find.text('Full terms of use'), findsOneWidget);
+    expect(find.text('Account deletion request'), findsOneWidget);
   });
 
   test('owner dashboard access requires the trusted admin claim', () {

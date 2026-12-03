@@ -10,7 +10,8 @@ a full authorization-matrix or publish-readiness certification. The six
 original migrations
 (`202611230001`–`202611230006`) and additive migrations
 `202611300001_social_security_hardening.sql` and
-`202612010001_authorization_hardening.sql` are in scope.
+`202612010001_authorization_hardening.sql` and
+`202612030001_account_deletion.sql` are in scope.
 
 Use two isolated stages:
 

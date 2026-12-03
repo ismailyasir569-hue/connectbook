@@ -16,8 +16,9 @@ delete Firestore data.
 | `202611230006` | `migrations/202611230006_admin_dashboard.sql` | Admin dashboard RPCs and role/report/post moderation |
 | `202611300001` | `migrations/202611300001_social_security_hardening.sql` | Final RLS/grants, server-managed state protection, safe follow and direct-chat RPCs, and Realtime |
 | `202612010001` | `migrations/202612010001_authorization_hardening.sql` | Owner-only direct moderation writes, guarded collaboration/deliverable transitions, and audited moderator RPCs |
+| `202612030001` | `migrations/202612030001_account_deletion.sql` | Account-deletion request audit records and RLS |
 
-Migrations 007 and 008 are additive: they do not create duplicate tables.
+Migrations 007 through 009 are additive: they do not create duplicate tables.
 They replace named policies from earlier migrations so each table/action has
 one final ConnectBook policy. Do not edit an already-applied migration; add a
 later version for future schema changes.
@@ -68,11 +69,11 @@ once. It includes the migration files in order and has a transaction plus
 fail-closed preflight checks. It aborts if it finds existing `public`
 relations, target storage buckets/policies, migration records, or conflicting
 functions and triggers. Existing Auth users are allowed and receive only
-missing profile/member-role rows. The bundle includes all eight migrations
-through `202612010001`. Do not remove those checks to force execution.
+missing profile/member-role rows. The bundle includes all nine migrations
+through `202612030001`. Do not remove those checks to force execution.
 
 The SQL Editor route does not record versions in the Supabase CLI migration
-history. Reconcile all eight versions with the CLI migration-repair workflow
+history. Reconcile all nine versions with the CLI migration-repair workflow
 before a later `db push`; otherwise the CLI may try to apply them again.
 
 Migration 004 inserts baseline catalog data (eight marketplace categories and

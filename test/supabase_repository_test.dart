@@ -108,4 +108,21 @@ void main() {
       );
     });
   });
+
+  group('SupabaseAccountDeletionRepository password validation', () {
+    test('rejects an empty password', () {
+      expect(
+        () => SupabaseAccountDeletionRepository.validateDeletionPassword(''),
+        throwsFormatException,
+      );
+    });
+
+    test('accepts a password confirmation', () {
+      expect(
+        () => SupabaseAccountDeletionRepository.validateDeletionPassword(
+            'secret'),
+        returnsNormally,
+      );
+    });
+  });
 }

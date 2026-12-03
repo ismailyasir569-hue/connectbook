@@ -106,7 +106,8 @@ do not debit a wallet or send money.
    withdrawal-record retention period, and test the callable in a separate
    Firebase project. Emulator success does not prove hosted behavior. No
    function or rules have been deployed by this project change. Supabase
-   account deletion is not implemented.
+   account-deletion source includes an Edge Function and migration, but hosted
+   deployment and end-to-end verification remain required.
 
 5. Before handling real money, integrate a licensed payment provider through
    authenticated server-side Cloud Functions, add idempotency and transaction

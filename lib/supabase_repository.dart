@@ -48,6 +48,10 @@ abstract interface class ConnectBookMessagingRepository {
   });
 }
 
+abstract interface class ConnectBookAccountDeletionRepository {
+  Future<Map<String, dynamic>> deleteCurrentAccount(String password);
+}
+
 class SupabaseAuthRepository implements ConnectBookAuthRepository {
   SupabaseAuthRepository(this._client);
 
@@ -251,6 +255,44 @@ class SupabaseMessagingRepository implements ConnectBookMessagingRepository {
       'text': cleanText,
       'moderation_status': 'visible',
     });
+  }
+}
+
+class SupabaseAccountDeletionRepository
+    implements ConnectBookAccountDeletionRepository {
+  SupabaseAccountDeletionRepository(this._client);
+
+  final SupabaseClient _client;
+
+  static void validateDeletionPassword(String password) {
+    if (password.isEmpty) {
+      throw const FormatException('Enter your password to continue.');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> deleteCurrentAccount(String password) async {
+    final user = _client.auth.currentUser;
+    final email = user?.email?.trim();
+    if (user == null || email == null || email.isEmpty) {
+      throw const AuthException('You must be signed in.');
+    }
+    validateDeletionPassword(password);
+
+    await _client.auth.signInWithPassword(
+      email: email,
+      password: password,
+    );
+
+    final response = await _client.functions.invoke(
+      'delete-account',
+      body: {'confirmed': true},
+    );
+    final data = response.data;
+    if (data is! Map) {
+      throw const FormatException('Account deletion response is invalid.');
+    }
+    return Map<String, dynamic>.from(data);
   }
 }
 
